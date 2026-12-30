@@ -80,7 +80,7 @@ npm install
 # 2. Atur koneksi database di .env (default: root tanpa password, DB "payroll")
 #    DB_HOST=127.0.0.1  DB_PORT=3306  DB_USER=root  DB_PASSWORD=  DB_NAME=payroll
 
-# 3. Isi database + data contoh (membuat database & 16 tabel otomatis bila belum ada)
+# 3. Isi database + data contoh (membuat database & 17 tabel otomatis bila belum ada)
 npm run seed
 
 # 4. Jalankan backend (port 3001) + frontend (port 5173) sekaligus
@@ -155,3 +155,14 @@ dan `PORT` dari platform; file `.env` tidak dimuat saat `NODE_ENV=production`.
 
 ⚠️ Setelah URL aktif, **segera ganti password akun default** (`admin@sipgaji.id`/`admin123`,
 `hrd@sipgaji.id`/`hrd123`, `karyawan@sipgaji.id`/`karyawan123`) sebelum link dibagikan.
+
+## Dokumentasi Cara Kerja Sistem
+
+Penjelasan lengkap (bahasa sederhana) tentang bagaimana semua fitur bekerja di balik layar —
+rumus gaji, PPh 21, lembur, prorata, auto-alpha, cuti, status payroll, struktur database,
+dan batasan sistem:
+
+➡️ **[docs/CARA-KERJA-SISTEM.md](docs/CARA-KERJA-SISTEM.md)**
+
+Cocok untuk lampiran skripsi / bahan sidang: setiap bagian menyebut file kode dan nama
+fungsinya, plus contoh perhitungan yang sudah diverifikasi cocok dengan program.
