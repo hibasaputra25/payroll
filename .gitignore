@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+.DS_Store
+npm-debug.log*
+.env
+.env.*.local
+!/.env.example
+*.tsbuildinfo
+
+# Artefak E2E
+scripts/screenshots/

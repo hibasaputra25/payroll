@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-brand-50: #eefbf6;
+  --color-brand-100: #d5f5e8;
+  --color-brand-200: #ade9d2;
+  --color-brand-300: #78d6b5;
+  --color-brand-400: #41bc95;
+  --color-brand-500: #1ea37c;
+  --color-brand-600: #118263;
+  --color-brand-700: #0e6852;
+  --color-brand-800: #0e5343;
+  --color-brand-900: #0d4438;
+  --color-brand-950: #05271f;
+
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+
+  --color-ink-900: #0f1f1c;
+  --color-ink-700: #33433f;
+  --color-ink-500: #64756f;
+  --color-ink-400: #8b9994;
+  --color-ink-200: #dbe4e0;
+  --color-ink-100: #edf2f0;
+  --color-ink-50: #f6f9f8;
+
+  --shadow-card: 0 1px 2px rgb(16 40 34 / 0.04), 0 8px 24px -12px rgb(16 40 34 / 0.12);
+  --shadow-pop: 0 20px 50px -12px rgb(9 40 32 / 0.25);
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--color-ink-50);
+  color: var(--color-ink-900);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Scrollbar halus */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-200) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-ink-200);
+  border-radius: 999px;
+}
+
+/* Animasi masuk sederhana.
+   Catatan: keyframe HARUS berakhir tanpa transform, supaya elemen yang
+   dianimasikan tidak tetap menjadi containing block bagi descendant
+   ber-position: fixed (mis. modal). */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease both;
+}
+
+/* Backdrop modal tidak boleh ikut menahan transform setelah animasi selesai */
+.animate-fade-up,
+.animate-fade-in {
+  animation-fill-mode: backwards;
+}
+
+/* ==== Print ==== */
+@media print {
+  .no-print,
+  aside,
+  header.app-header {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .print-area {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .print-area main {
+    padding: 0 !important;
+  }
+  .print-shadow-none {
+    box-shadow: none !important;
+    border: none !important;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
