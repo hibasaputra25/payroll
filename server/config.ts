@@ -42,20 +42,39 @@ export const config = {
  * Konfigurasi database dibaca dinamis agar perubahan env (mis. database test) selalu terlihat.
  *
  * Urutan prioritas:
- * 1. `DB_*` eksplisit (lokal / test / konfigurasi manual).
- * 2. `MYSQL*` — disediakan otomatis oleh addon MySQL platform cloud (Railway/Heroku-style).
- * 3. Default lokal (XAMPP: root tanpa password, database `payroll`).
- *
- * `MYSQL*` hanya dipakai bila `DB_*` tidak diset — di cloud tidak ada file `.env` yang
- * di-commit, jadi `DB_*` kosong dan variabel dari platform yang dipakai.
+ * 1. `DATABASE_URL` — satu koneksi utuh (`mysql://user:pass@host:port/db`), bentuk paling umum
+ *    di platform cloud.
+ * 2. `DB_*` eksplisit (lokal / test / konfigurasi manual).
+ * 3. `MYSQL*` — disediakan oleh addon MySQL platform cloud (Railway/Heroku-style).
+ * 4. Default lokal (XAMPP: root tanpa password, database `payroll`).
  */
+function parseDatabaseUrl(): { host?: string; port?: number; user?: string; password?: string; database?: string } {
+  const raw = process.env.DATABASE_URL || process.env.MYSQL_URL;
+  if (!raw) return {};
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'mysql:' && url.protocol !== 'mariadb:') return {};
+    return {
+      host: url.hostname || undefined,
+      port: url.port ? Number(url.port) : undefined,
+      user: url.username ? decodeURIComponent(url.username) : undefined,
+      password: url.password ? decodeURIComponent(url.password) : undefined,
+      database: url.pathname.replace(/^\//, '') || undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+const dbUrl = parseDatabaseUrl();
+
 export const dbConfig = {
   rootDir: config.rootDir,
-  get host() { return process.env.DB_HOST || process.env.MYSQLHOST || '127.0.0.1'; },
-  get port() { return num(process.env.DB_PORT || process.env.MYSQLPORT, 3306); },
-  get user() { return process.env.DB_USER || process.env.MYSQLUSER || 'root'; },
-  get password() { return process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? ''; },
-  get database() { return process.env.DB_NAME || process.env.MYSQLDATABASE || 'payroll'; },
+  get host() { return dbUrl.host || process.env.DB_HOST || process.env.MYSQLHOST || '127.0.0.1'; },
+  get port() { return dbUrl.port ?? num(process.env.DB_PORT || process.env.MYSQLPORT, 3306); },
+  get user() { return dbUrl.user || process.env.DB_USER || process.env.MYSQLUSER || 'root'; },
+  get password() { return dbUrl.password ?? process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? ''; },
+  get database() { return dbUrl.database || process.env.DB_NAME || process.env.MYSQLDATABASE || 'payroll'; },
 };
 
 export const jwtConfig = {

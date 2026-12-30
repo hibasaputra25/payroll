@@ -72,12 +72,23 @@ Itu saja — **tidak perlu mengisi `DB_HOST` dkk.**. Addon MySQL di Railway otom
 menyuntikkan `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` ke
 service app yang berada di project sama, dan `server/config.ts` sudah mendeteksinya.
 
+> ⚠️ **Kalau log menunjukkan `ECONNREFUSED 127.0.0.1:3306`** — artinya variabel MySQL
+> tidak sampai ke service app. Railway **tidak** mewariskan variabel addon ke service
+> lain secara otomatis; kamu harus mereferensikannya. Di tab **Variables** service app:
+>
+> **New Variable → Add Reference → pilih service MySQL → `MYSQLHOST`**
+>
+> Ulangi untuk `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` (total 5 referensi).
+> Setelah itu redeploy — log akan menampilkan
+> `[env] variabel database terdeteksi: MYSQLHOST, MYSQLPORT, ...` sebagai konfirmasi.
+
 > Penting: saat `NODE_ENV=production`, file `.env` **tidak dimuat sama sekali**, sehingga
 > variabel dari platform selalu yang dipakai. Jadi tidak ada risiko nilai dev lokal
 > (`127.0.0.1` / `root`) terbawa ke cloud.
 >
 > Kalau ingin memakai database eksternal (bukan addon Railway), isi `DB_HOST`/`DB_PORT`/
 > `DB_USER`/`DB_PASSWORD`/`DB_NAME` secara manual; nilai `DB_*` diprioritaskan di atas `MYSQL*`.
+> Bisa juga mengisi satu variabel `DATABASE_URL=mysql://user:pass@host:port/db`.
 
 **Jangan** set `PORT` manual — Railway mengisi `PORT` sendiri dan `server/config.ts`
 sudah membacanya.
@@ -160,7 +171,9 @@ saat startup dan tidak menghapus data.
 
 | Gejala | Penyebab umum | Solusi |
 |---|---|---|
-| Log: `Database tidak dapat dihubungi` / `ECONNREFUSED` | Addon MySQL belum ditambahkan ke project, atau app berada di project berbeda | Tambahkan MySQL di project yang sama; cek log startup `Database: <user>@<host>:<port>/<db>` harus menunjuk host Railway, bukan `127.0.0.1` |
+| Log: `Database tidak dapat dihubungi` / `ECONNREFUSED 127.0.0.1:3306` | Variabel MySQL belum sampai ke service app (Railway tidak mewariskannya otomatis) | Tab Variables service app → **New Variable → Add Reference** → pilih service MySQL → tambahkan `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE`. Cek log: harus ada `[env] variabel database terdeteksi: ...` |
+| Log: `ER_ACCESS_DENIED_ERROR` / `1045` | `MYSQLUSER`/`MYSQLPASSWORD` salah referensi | Ulangi Add Reference untuk kedua variabel itu |
+| Log: `[env] PERINGATAN: tidak ada variabel database sama sekali` | Tidak ada satu pun variabel DB | Sama seperti baris pertama — tambahkan 5 referensi di atas |
 | Build gagal di Railway | `npm run build` gagal di lokal | Jalankan `npm run build` lokal, perbaiki error, push ulang |
 | Container langsung mati: `tsx: not found` | `tsx` tidak terpasang saat `npm ci --omit=dev` | Sudah diperbaiki: `tsx` dipindah ke `dependencies` di `package.json`; pastikan `package-lock.json` ikut ter-commit |
 | Halaman putih / 404 aset | `dist/` tidak ikut ter-build | Pastikan `npm run build` jalan di Dockerfile (sudah ada) |
