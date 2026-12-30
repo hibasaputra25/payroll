@@ -44,8 +44,9 @@ export const config = {
  * Urutan prioritas:
  * 1. `DATABASE_URL` — satu koneksi utuh (`mysql://user:pass@host:port/db`), bentuk paling umum
  *    di platform cloud.
- * 2. `DB_*` eksplisit (lokal / test / konfigurasi manual).
- * 3. `MYSQL*` — disediakan oleh addon MySQL platform cloud (Railway/Heroku-style).
+ * 2. Di production: `MYSQL*` (addon MySQL platform cloud) — `DB_*` DIABAIKAN, agar nilai dev
+ *    lokal (`127.0.0.1`) yang tidak sengaja ikut tersalin ke Variables tidak pernah menang.
+ * 3. Di lokal/test: `DB_*` eksplisit (DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME).
  * 4. Default lokal (XAMPP: root tanpa password, database `payroll`).
  */
 function parseDatabaseUrl(): { host?: string; port?: number; user?: string; password?: string; database?: string } {
@@ -67,14 +68,23 @@ function parseDatabaseUrl(): { host?: string; port?: number; user?: string; pass
 }
 
 const dbUrl = parseDatabaseUrl();
+const isProd = process.env.NODE_ENV === 'production';
+
+/**
+ * Ambil nilai dari `DB_*` hanya bila bukan production. Di production `DB_*` diabaikan
+ * sepenuhnya supaya setelan pengembangan tidak terbawa ke server publik.
+ */
+function devDb(value: string | undefined): string | undefined {
+  return isProd ? undefined : value;
+}
 
 export const dbConfig = {
   rootDir: config.rootDir,
-  get host() { return dbUrl.host || process.env.DB_HOST || process.env.MYSQLHOST || '127.0.0.1'; },
-  get port() { return dbUrl.port ?? num(process.env.DB_PORT || process.env.MYSQLPORT, 3306); },
-  get user() { return dbUrl.user || process.env.DB_USER || process.env.MYSQLUSER || 'root'; },
-  get password() { return dbUrl.password ?? process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? ''; },
-  get database() { return dbUrl.database || process.env.DB_NAME || process.env.MYSQLDATABASE || 'payroll'; },
+  get host() { return dbUrl.host || devDb(process.env.DB_HOST) || process.env.MYSQLHOST || '127.0.0.1'; },
+  get port() { return dbUrl.port ?? num(devDb(process.env.DB_PORT) || process.env.MYSQLPORT, 3306); },
+  get user() { return dbUrl.user || devDb(process.env.DB_USER) || process.env.MYSQLUSER || 'root'; },
+  get password() { return dbUrl.password ?? devDb(process.env.DB_PASSWORD) ?? process.env.MYSQLPASSWORD ?? ''; },
+  get database() { return dbUrl.database || devDb(process.env.DB_NAME) || process.env.MYSQLDATABASE || 'payroll'; },
 };
 
 export const jwtConfig = {

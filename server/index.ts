@@ -16,6 +16,14 @@ function logDbEnvPresence(): void {
   const present = keys.filter((k) => (process.env[k] ?? '') !== '');
   console.log(`[env] variabel database terdeteksi: ${present.length ? present.join(', ') : '(tidak ada)'}`);
   console.log(`[env] target koneksi: ${dbConfig.user}@${dbConfig.host}:${dbConfig.port}/${dbConfig.database}`);
+  if (process.env.NODE_ENV === 'production') {
+    const ignored = ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'].filter(
+      (k) => (process.env[k] ?? '') !== '',
+    );
+    if (ignored.length) {
+      console.log(`[env] diabaikan di production (memakai MYSQL*/DATABASE_URL): ${ignored.join(', ')}`);
+    }
+  }
   if (present.length === 0) {
     console.error(
       '[env] PERINGATAN: tidak ada variabel database sama sekali — aplikasi akan memakai default ' +

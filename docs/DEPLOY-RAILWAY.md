@@ -72,15 +72,21 @@ Itu saja — **tidak perlu mengisi `DB_HOST` dkk.**. Addon MySQL di Railway otom
 menyuntikkan `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` ke
 service app yang berada di project sama, dan `server/config.ts` sudah mendeteksinya.
 
-> ⚠️ **Kalau log menunjukkan `ECONNREFUSED 127.0.0.1:3306`** — artinya variabel MySQL
-> tidak sampai ke service app. Railway **tidak** mewariskan variabel addon ke service
-> lain secara otomatis; kamu harus mereferensikannya. Di tab **Variables** service app:
+> ⚠️ **Kalau log menunjukkan `ECONNREFUSED 127.0.0.1:3306`** — ada dua kemungkinan:
 >
-> **New Variable → Add Reference → pilih service MySQL → `MYSQLHOST`**
+> **a) Variabel MySQL belum ada sama sekali.** Railway **tidak** mewariskan variabel addon
+> ke service lain. Di tab **Variables** service app: **New Variable → Add Reference →
+> pilih service MySQL → `MYSQLHOST`**. Ulangi untuk `MYSQLPORT`, `MYSQLUSER`,
+> `MYSQLPASSWORD`, `MYSQLDATABASE` (total 5 referensi).
 >
-> Ulangi untuk `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` (total 5 referensi).
-> Setelah itu redeploy — log akan menampilkan
-> `[env] variabel database terdeteksi: MYSQLHOST, MYSQLPORT, ...` sebagai konfirmasi.
+> **b) Kamu pernah meng-copy `.env` lokal ke Variables** — sehingga `DB_HOST=127.0.0.1`,
+> `DB_PORT=3306`, `DB_USER=root`, `DB_NAME=payroll` ikut masuk. **Hapus keempat variabel
+> `DB_*` itu.** Di production `DB_*` sekarang diabaikan (kode memakai `MYSQL*`), tapi lebih
+> bersih kalau dihapus. Log akan menampilkan:
+> `[env] diabaikan di production (memakai MYSQL*/DATABASE_URL): DB_HOST, ...`
+>
+> Tanda berhasil: log memuat
+> `[env] target koneksi: root@<host-railway>:<port>/<db-railway>` — host-nya bukan `127.0.0.1`.
 
 > Penting: saat `NODE_ENV=production`, file `.env` **tidak dimuat sama sekali**, sehingga
 > variabel dari platform selalu yang dipakai. Jadi tidak ada risiko nilai dev lokal
