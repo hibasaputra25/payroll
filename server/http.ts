@@ -16,6 +16,8 @@ export const unauthorized = (message = 'Anda harus login terlebih dahulu') => ne
 export const forbidden = (message = 'Anda tidak memiliki akses untuk aksi ini') => new ApiError(403, message);
 export const notFound = (message = 'Data tidak ditemukan') => new ApiError(404, message);
 export const conflict = (message: string) => new ApiError(409, message);
+export const tooManyRequests = (message = 'Terlalu banyak percobaan. Silakan coba lagi beberapa saat lagi.') =>
+  new ApiError(429, message);
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof ApiError) {

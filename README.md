@@ -139,3 +139,19 @@ Status **Final/Paid** menyimpan *snapshot* (nama, jabatan, departemen, gaji poko
 - Otorisasi per role di server (middleware `requireAuth`, `requireRole`) dan route guard di client.
 - Karyawan hanya dapat mengakses slip & pengajuan cutinya sendiri (dicek di server).
 - `.env` berisi `JWT_SECRET` — **ganti** untuk produksi dan jangan di-commit.
+- Login dibatasi 10 percobaan / 15 menit per IP+email (`LOGIN_RATE_LIMIT_MAX`,
+  `LOGIN_RATE_LIMIT_WINDOW_MS`) untuk mencegah brute-force saat diakses publik.
+
+## Deploy Publik (Demo Online)
+
+Aplikasi ini satu proses (Express menyajikan `dist/` + API) sehingga mudah di-deploy.
+Panduan lengkap Deploy **gratis ke Railway** (tanpa domain sendiri, HTTPS otomatis):
+
+➡️ **[docs/DEPLOY-RAILWAY.md](docs/DEPLOY-RAILWAY.md)**
+
+Ringkasan: `Dockerfile` sudah disiapkan. Di cloud, aplikasi otomatis memakai variabel
+`MYSQLHOST`/`MYSQLPORT`/`MYSQLUSER`/`MYSQLPASSWORD`/`MYSQLDATABASE` dari addon MySQL
+dan `PORT` dari platform; file `.env` tidak dimuat saat `NODE_ENV=production`.
+
+⚠️ Setelah URL aktif, **segera ganti password akun default** (`admin@sipgaji.id`/`admin123`,
+`hrd@sipgaji.id`/`hrd123`, `karyawan@sipgaji.id`/`karyawan123`) sebelum link dibagikan.

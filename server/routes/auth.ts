@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { jwtConfig, COOKIE_MAX_AGE_MS } from '../config.js';
+import { config, jwtConfig, COOKIE_MAX_AGE_MS } from '../config.js';
 import {
   cookieOptions,
   currentUser,
@@ -10,7 +10,7 @@ import {
   verifyPassword,
 } from '../auth.js';
 import { execute, queryOne, type RowDataPacket } from '../db.js';
-import { badRequest, unauthorized } from '../http.js';
+import { badRequest, tooManyRequests, unauthorized } from '../http.js';
 import { auditLog } from '../services/audit.js';
 import { nowDateTime } from '../utils/date.js';
 
@@ -34,11 +34,56 @@ interface UserRow extends RowDataPacket {
   employee_id: number | null;
 }
 
+/**
+ * Rate limiter sederhana di memori untuk endpoint login.
+ * Mencegah brute-force saat aplikasi diakses publik. Tidak butuh dependensi tambahan.
+ */
+function createLoginRateLimiter(max: number, windowMs: number) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+
+  // Bersihkan entri kedaluwarsa secara berkala agar memori tidak bocor.
+  const sweep = setInterval(() => {
+    const now = Date.now();
+    for (const [key, value] of hits) {
+      if (value.resetAt <= now) hits.delete(key);
+    }
+  }, windowMs);
+  sweep.unref?.();
+
+  return {
+    check(key: string): void {
+      const now = Date.now();
+      const entry = hits.get(key);
+      if (!entry || entry.resetAt <= now) {
+        hits.set(key, { count: 1, resetAt: now + windowMs });
+        return;
+      }
+      if (entry.count >= max) {
+        const minutes = Math.max(1, Math.ceil((entry.resetAt - now) / 60000));
+        throw tooManyRequests(`Terlalu banyak percobaan login. Coba lagi dalam ${minutes} menit.`);
+      }
+      entry.count += 1;
+    },
+    reset(key: string): void {
+      hits.delete(key);
+    },
+  };
+}
+
 export function authRouter(): Router {
   const router = Router();
+  const loginLimiter = createLoginRateLimiter(config.loginRateLimit.max, config.loginRateLimit.windowMs);
 
   router.post('/login', async (req, res) => {
     const { email, password } = loginSchema.parse(req.body ?? {});
+    const clientIp =
+      (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.socket.remoteAddress ||
+      'unknown';
+    const limitKey = `${clientIp}|${email.toLowerCase()}`;
+    loginLimiter.check(limitKey);
+
     const row = await queryOne<UserRow>('SELECT * FROM users WHERE email = ?', [email.toLowerCase()]);
     if (!row) {
       await auditLog({ action: 'login.failed', entity: 'user', description: `Email tidak terdaftar: ${email}` }, req);
@@ -69,6 +114,7 @@ export function authRouter(): Router {
     };
     const token = signToken(user);
     res.cookie(jwtConfig.cookieName, token, { ...cookieOptions(), maxAge: COOKIE_MAX_AGE_MS });
+    loginLimiter.reset(limitKey);
     await execute('UPDATE users SET last_login_at = ? WHERE id = ?', [nowDateTime(), row.id]);
     await auditLog({ action: 'login', entity: 'user', entityId: row.id, userId: row.id, userName: row.name, userRole: row.role, description: `${row.name} berhasil login` }, req);
     res.json({ user });

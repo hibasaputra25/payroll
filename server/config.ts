@@ -1,8 +1,23 @@
-import 'dotenv/config';
 import path from 'node:path';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+// Muat `.env` lokal HANYA untuk pengembangan/test, dan TANPA menimpa variabel yang sudah
+// ada di environment. Di lingkungan cloud (NODE_ENV=production) file `.env` tidak dimuat
+// sama sekali, sehingga variabel dari platform (mis. MYSQLHOST/MYSQLPORT/... dari Railway)
+// selalu yang dipakai — bukan nilai dev yang tertinggal di file `.env`.
+const envFilePath = path.join(rootDir, '.env');
+const isProduction = process.env.NODE_ENV === 'production';
+if (!isProduction && existsSync(envFilePath)) {
+  const fileEnv = dotenv.parse(readFileSync(envFilePath, 'utf8'));
+  for (const [key, value] of Object.entries(fileEnv)) {
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+}
 
 function num(value: string | undefined, fallback: number): number {
   const n = Number(value);
@@ -13,16 +28,34 @@ export const config = {
   rootDir: path.resolve(__dirname, '..'),
   isProd: process.env.NODE_ENV === 'production',
   port: num(process.env.PORT, 3001),
+  /**
+   * Batas percobaan login per IP sebelum diblokir sementara.
+   * Diperlukan karena aplikasi bisa diakses publik.
+   */
+  loginRateLimit: {
+    max: num(process.env.LOGIN_RATE_LIMIT_MAX, 10),
+    windowMs: num(process.env.LOGIN_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
+  },
 };
 
-/** Konfigurasi database dibaca dinamis agar perubahan env (mis. database test) selalu terlihat. */
+/**
+ * Konfigurasi database dibaca dinamis agar perubahan env (mis. database test) selalu terlihat.
+ *
+ * Urutan prioritas:
+ * 1. `DB_*` eksplisit (lokal / test / konfigurasi manual).
+ * 2. `MYSQL*` — disediakan otomatis oleh addon MySQL platform cloud (Railway/Heroku-style).
+ * 3. Default lokal (XAMPP: root tanpa password, database `payroll`).
+ *
+ * `MYSQL*` hanya dipakai bila `DB_*` tidak diset — di cloud tidak ada file `.env` yang
+ * di-commit, jadi `DB_*` kosong dan variabel dari platform yang dipakai.
+ */
 export const dbConfig = {
   rootDir: config.rootDir,
-  get host() { return process.env.DB_HOST || '127.0.0.1'; },
-  get port() { return num(process.env.DB_PORT, 3306); },
-  get user() { return process.env.DB_USER || 'root'; },
-  get password() { return process.env.DB_PASSWORD || ''; },
-  get database() { return process.env.DB_NAME || 'payroll'; },
+  get host() { return process.env.DB_HOST || process.env.MYSQLHOST || '127.0.0.1'; },
+  get port() { return num(process.env.DB_PORT || process.env.MYSQLPORT, 3306); },
+  get user() { return process.env.DB_USER || process.env.MYSQLUSER || 'root'; },
+  get password() { return process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? ''; },
+  get database() { return process.env.DB_NAME || process.env.MYSQLDATABASE || 'payroll'; },
 };
 
 export const jwtConfig = {
